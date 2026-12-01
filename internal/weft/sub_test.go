@@ -6,6 +6,8 @@ import (
 	"net/url"
 	"strings"
 	"testing"
+
+	"gopkg.in/yaml.v3"
 )
 
 func testNodes() ([]Host, []Node) {
@@ -414,5 +416,35 @@ func TestSanitizeTag(t *testing.T) {
 	}
 	if got := sanitizeTag("   "); got != "未标注设备" {
 		t.Errorf("got %q", got)
+	}
+}
+
+func TestBuildMihomoYAMLFlatKeepsProxyFlat(t *testing.T) {
+	hosts, nodes := testNodes()
+	out, err := BuildMihomoYAML(Bundle{GroupBy: "flat", GroupType: "select"}, hosts, nodes)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var doc struct {
+		Groups []struct {
+			Name    string   `yaml:"name"`
+			Proxies []string `yaml:"proxies"`
+		} `yaml:"proxy-groups"`
+	}
+	if err := yaml.Unmarshal(out, &doc); err != nil {
+		t.Fatal(err)
+	}
+	// flat means the PROXY picker holds the nodes themselves. No per-host
+	// groups, and no AUTO indirection unless the template asked for one.
+	proxy := ""
+	for _, g := range doc.Groups {
+		if g.Name == "PROXY" {
+			proxy = strings.Join(g.Proxies, ",")
+		} else if g.Name == "hk-01" || g.Name == "sg-02" {
+			t.Errorf("flat mode must not emit per-host group %q", g.Name)
+		}
+	}
+	if proxy != "hk-01/A,sg-02/B" {
+		t.Errorf("PROXY should hold the nodes directly, got %q", proxy)
 	}
 }

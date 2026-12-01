@@ -313,11 +313,15 @@ func groupPlan(b Bundle, nodes []bundleNode, all []string) ([]any, []any) {
 		groups = append(groups, map[string]any{"name": "PROXY", "type": "select", "proxies": entry})
 		return entry, groups
 	case "flat":
-		entry := make([]any, 0, len(all)+1)
+		// One flat list: the PROXY picker holds every node directly, with no
+		// per-host or AUTO layer in between. Returning `entry` (not a bare
+		// `AUTO`) keeps PROXY honest — otherwise PROXY would point at a group
+		// that may not exist in the template.
+		entry := make([]any, 0, len(all))
 		for _, n := range all {
 			entry = append(entry, n)
 		}
-		return []any{"AUTO"}, []any{
+		return entry, []any{
 			map[string]any{"name": "PROXY", "type": "select", "proxies": entry},
 		}
 	}
