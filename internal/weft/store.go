@@ -33,7 +33,59 @@ func OpenStore(path string) (*Store, error) {
 	if err := s.migrate(); err != nil {
 		return nil, err
 	}
+	// A bundle selection can outlive the node it points at: agents and airports
+	// swap their inventory wholesale, so a rotated key leaves a dangling member
+	// behind. Prune once at start, then incrementally on every report.
+	if _, err := s.PruneBundleMembers(); err != nil {
+		return nil, err
+	}
 	return s, nil
+}
+
+// pruneMembersTx drops bundle selections whose node no longer exists. Pass a
+// non-empty hostID to limit the sweep to one host's inventory.
+func pruneMembersTx(tx *sql.Tx, hostID string) error {
+	const q = `DELETE FROM bundle_members
+WHERE NOT EXISTS (
+  SELECT 1 FROM nodes n
+  WHERE n.host_id = bundle_members.host_id AND n.key = bundle_members.node_key
+)`
+	if hostID == "" {
+		_, err := tx.Exec(q)
+		return err
+	}
+	_, err := tx.Exec(q+` AND host_id=?`, hostID)
+	return err
+}
+
+// PruneBundleMembers sweeps every host. Returns how many selections were dropped.
+func (s *Store) PruneBundleMembers() (int64, error) {
+	tx, err := s.db.Begin()
+	if err != nil {
+		return 0, err
+	}
+	defer tx.Rollback()
+	before, err := countMembers(tx)
+	if err != nil {
+		return 0, err
+	}
+	if err := pruneMembersTx(tx, ""); err != nil {
+		return 0, err
+	}
+	after, err := countMembers(tx)
+	if err != nil {
+		return 0, err
+	}
+	if err := tx.Commit(); err != nil {
+		return 0, err
+	}
+	return before - after, nil
+}
+
+func countMembers(tx *sql.Tx) (int64, error) {
+	var n int64
+	err := tx.QueryRow(`SELECT COUNT(*) FROM bundle_members`).Scan(&n)
+	return n, err
 }
 
 func (s *Store) Close() error { return s.db.Close() }
@@ -450,6 +502,9 @@ VALUES (?,?,?,?,?,?,?,?,?,?,?)`, hostID, n.Key, n.Name, n.Type, n.Server, n.Port
 	if _, err := tx.Exec(`DELETE FROM reports WHERE host_id=? AND at < ?`, hostID, ts-86400); err != nil {
 		return err
 	}
+	if err := pruneMembersTx(tx, hostID); err != nil {
+		return err
+	}
 	return tx.Commit()
 }
 
@@ -523,6 +578,9 @@ ON CONFLICT(host_id,key) DO UPDATE SET
 		return err
 	}
 	if _, err := tx.Exec(`DELETE FROM reports WHERE host_id=? AND at < ?`, hostID, ts-86400); err != nil {
+		return err
+	}
+	if err := pruneMembersTx(tx, hostID); err != nil {
 		return err
 	}
 	return tx.Commit()
