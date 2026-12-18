@@ -4,11 +4,9 @@ import { api, setCSRF, type FleetState, type Me } from './api'
 import { Icon, Mark, type IconName } from './icons'
 import { Toaster, notify } from './ui'
 import { Login } from './pages/Login'
-import { Overview } from './pages/Overview'
+import { Home } from './pages/Home'
 import { Hosts } from './pages/Hosts'
-import { Bundles } from './pages/Bundles'
 import { BundleEditor } from './pages/BundleEditor'
-import { Subscriptions } from './pages/Subscriptions'
 import { Settings } from './pages/Settings'
 const Rules = lazy(() => import('./pages/Rules').then((m) => ({ default: m.Rules })))
 
@@ -24,13 +22,23 @@ export interface PageProps {
 }
 
 const nav: { path: string; label: string; enShort?: string; icon: IconName }[] = [
-  { path: '/', label: '概览', icon: 'overview' },
+  { path: '/', label: '订阅', enShort: 'Subs', icon: 'link' },
   { path: '/hosts', label: '机器', icon: 'hosts' },
-  { path: '/bundles', label: '编排', icon: 'layers' },
-  { path: '/subscriptions', label: '订阅', enShort: 'Subs', icon: 'link' },
   { path: '/rules', label: '规则', icon: 'rules' },
   { path: '/settings', label: '设置', icon: 'gear' },
 ]
+
+function isNavActive(itemPath: string, currentPath: string) {
+  if (itemPath === '/') {
+    return (
+      currentPath === '/' ||
+      currentPath === '/subscriptions' ||
+      currentPath === '/bundles' ||
+      currentPath.startsWith('/bundles/')
+    )
+  }
+  return currentPath === itemPath || currentPath.startsWith(itemPath + '/')
+}
 
 function useLocation() {
   const [loc, setLoc] = useState(() => ({
@@ -201,8 +209,7 @@ export default function App() {
 
           <nav className="main-nav" aria-label="Main">
             {nav.map((item) => {
-              const active =
-                item.path === '/' ? path === '/' : path === item.path || path.startsWith(item.path + '/')
+              const active = isNavActive(item.path, path)
               return (
                 <a
                   key={item.path}
@@ -295,8 +302,7 @@ export default function App() {
 
       <nav className="mobile-nav" aria-label="Main">
         {nav.map((item) => {
-          const active =
-            item.path === '/' ? path === '/' : path === item.path || path.startsWith(item.path + '/')
+          const active = isNavActive(item.path, path)
           const mobileLabel =
             item.enShort && i18n.language === 'en' ? item.enShort : t(item.label)
           return (
@@ -343,15 +349,14 @@ export default function App() {
 }
 
 function renderPage(path: string, props: PageProps) {
-  if (path === '/') return <Overview {...props} />
+  if (path === '/' || path === '/subscriptions') return <Home {...props} tab="subscriptions" />
   if (path === '/hosts') return <Hosts {...props} />
   if (path === '/bundles/new') return <BundleEditor {...props} />
   if (path.startsWith('/bundles/')) return <BundleEditor {...props} id={path.slice('/bundles/'.length)} />
-  if (path === '/bundles') return <Bundles {...props} />
-  if (path === '/subscriptions') return <Subscriptions {...props} />
+  if (path === '/bundles') return <Home {...props} tab="bundles" />
   if (path === '/rules') return <Rules {...props} />
   if (path === '/settings') return <Settings {...props} />
-  return <Overview {...props} />
+  return <Home {...props} tab="subscriptions" />
 }
 
 function agoShort(ts: number) {

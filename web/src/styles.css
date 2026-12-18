@@ -444,7 +444,7 @@ pre > code {
     bottom: 0;
     z-index: 40;
     display: grid;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 2px;
     padding: 5px max(6px, var(--safe-right)) calc(5px + var(--safe-bottom)) max(6px, var(--safe-left));
     background: var(--top-bg);
@@ -1483,6 +1483,118 @@ button.stat-card:hover {
 }
 
 /* ---- tables ---- */
+
+.fleet-strip {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  padding: 10px 14px;
+  margin-bottom: 18px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.fleet-strip-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 3px 6px;
+  margin: -3px -6px;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font-size: 0.84rem;
+  border-radius: 7px;
+  cursor: pointer;
+  transition: background-color 0.14s ease;
+}
+
+.fleet-strip-item:hover {
+  background: var(--seg-bg);
+}
+
+.fleet-strip-static {
+  cursor: default;
+}
+
+.fleet-strip-static:hover {
+  background: transparent;
+}
+
+.fleet-strip-label {
+  color: var(--text-muted);
+}
+
+.fleet-strip-sep {
+  width: 1px;
+  height: 14px;
+  background: var(--border);
+}
+
+.home-seg {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 9px;
+  background: var(--seg-bg);
+}
+
+.home-seg button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 11px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 0.82rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.14s ease, color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.home-seg button:hover {
+  color: var(--text);
+}
+
+.home-seg button.active {
+  background: var(--seg-active);
+  color: var(--text);
+  box-shadow: var(--seg-shadow);
+}
+
+.home-seg-count {
+  font-size: 0.74rem;
+  opacity: 0.7;
+}
+
+@media (max-width: 720px) {
+  .fleet-strip {
+    gap: 8px 12px;
+    padding: 10px 12px;
+  }
+
+  .fleet-strip-sep {
+    display: none;
+  }
+
+  .home-seg {
+    width: 100%;
+    margin-left: 0;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .home-seg button {
+    justify-content: center;
+  }
+}
 
 .table-wrap {
   max-width: 100%;

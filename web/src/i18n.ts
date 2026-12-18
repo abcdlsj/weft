@@ -8,6 +8,9 @@ export type Locale = 'zh' | 'en'
 const en: Record<string, string> = {
   // shell
   '概览': 'Overview',
+  '集群状态': 'Fleet status',
+  '节点编排': 'Bundles',
+  '{{devices}} 台设备': '{{devices}} devices',
   '机器': 'Hosts',
   '编排': 'Bundles',
   '订阅': 'Subscriptions',
