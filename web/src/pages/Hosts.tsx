@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ago, api, isNodeAvailable, isProbedSource, type Host, type HostKind, type ProxyNode } from '../api'
 import { Icon, type IconName } from '../icons'
@@ -65,10 +65,18 @@ export function Hosts({ state, refresh, navigate, search }: PageProps) {
   const [nodeMode, setNodeMode] = useState<'none' | 'form' | 'import'>('none')
   const [editing, setEditing] = useState<ProxyNode | null>(null)
 
-  // Deep-link from Overview: /hosts?id=<hostId>
+  // Deep-link from Overview: /hosts?id=<hostId>. Apply each link once: the
+  // 15s poll replaces state.hosts, and re-applying on every poll snapped the
+  // selection back and wiped a freshly rotated token or an open node editor.
+  const appliedLinkRef = useRef<string | null>(null)
   useEffect(() => {
     const id = new URLSearchParams(search).get('id')
-    if (id && state.hosts.some((h) => h.id === id)) {
+    if (!id) {
+      appliedLinkRef.current = null
+      return
+    }
+    if (id !== appliedLinkRef.current && state.hosts.some((h) => h.id === id)) {
+      appliedLinkRef.current = id
       setSelectedID(id)
       setFreshToken(null)
       setNodeQuery('')

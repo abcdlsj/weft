@@ -77,16 +77,26 @@ export default function App() {
   const poll = useRef<number | null>(null)
   const baselineVersion = useRef<string | null>(null)
 
+  // The poll, the visibility refresh and the refresh after a mutation overlap;
+  // a reply older than the one on screen would briefly undo the mutation.
+  const refreshSeq = useRef(0)
+  const shownSeq = useRef(0)
+  const inFlight = useRef(0)
   const refresh = useCallback(async () => {
+    const seq = ++refreshSeq.current
+    inFlight.current += 1
     setRefreshing(true)
     try {
       const next = await api.state()
+      if (seq < shownSeq.current) return
+      shownSeq.current = seq
       setState(next)
       setError(null)
     } catch (e) {
-      setError((e as Error).message)
+      if (seq >= shownSeq.current) setError((e as Error).message)
     } finally {
-      setRefreshing(false)
+      inFlight.current -= 1
+      if (inFlight.current === 0) setRefreshing(false)
     }
   }, [])
 
